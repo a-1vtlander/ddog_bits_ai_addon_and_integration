@@ -1,0 +1,33 @@
+#include <tunables/global>
+
+profile hassio-addon-bits_ai flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  network inet stream,
+  network inet6 stream,
+
+  capability chown,
+  capability dac_override,
+  capability net_bind_service,
+  capability setgid,
+  capability setuid,
+
+  /bin/** ix,
+  /usr/bin/** ix,
+  /usr/local/bin/bits ix,
+  /usr/local/bin/bits-launch.sh ix,
+  /usr/local/bin/bits-status.sh ix,
+  /usr/sbin/nginx ix,
+  /usr/bin/ttyd ix,
+
+  /data/** rwk,
+  /homeassistant/** rw,
+
+  /etc/** r,
+  /run/** rw,
+  /tmp/** rw,
+  /var/** rw,
+  /proc/** r,
+  /sys/** r,
+
+}

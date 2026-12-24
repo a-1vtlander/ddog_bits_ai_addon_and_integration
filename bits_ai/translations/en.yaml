@@ -1,0 +1,19 @@
+configuration:
+  working_dir:
+    name: Working directory
+    description: Directory where Bits starts.
+  config_access:
+    name: Home Assistant config access
+    description: Access mode policy for /homeassistant (none, ro, rw).
+  host_tools:
+    name: Enable host tools
+    description: Keep Supervisor token available for host tooling commands.
+  ha_api:
+    name: Enable Home Assistant API access
+    description: Allow supervisor core proxy usage from terminal commands.
+  seed_agents_md:
+    name: Seed AGENTS.md
+    description: Create /homeassistant/AGENTS.md from template if missing.
+  log_level:
+    name: Log level
+    description: Add-on log verbosity.
