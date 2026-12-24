@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Save or remove the Datadog keys Bits signs in with: bits-keys [remove]
+set -euo pipefail
+
+file="${HOME}/.bits-ai/api-keys"
+
+case "${1-}" in
+    "") ;;
+    remove)
+        rm -f -- "${file}"
+        echo "Saved keys removed. Revoke them in Datadog if you no longer need them."
+        exit 0
+        ;;
+    *)
+        echo "Usage: bits-keys [remove]" >&2
+        exit 2
+        ;;
+esac
+
+cat <<'TEXT'
+Bits signs in with a Datadog API key and application key. They are saved on this
+device, unencrypted, and included in Home Assistant backups.
+
+Sites: datadoghq.com (US1), us3.datadoghq.com, us5.datadoghq.com, datadoghq.eu,
+ap1.datadoghq.com, ap2.datadoghq.com, uk1.datadoghq.com
+TEXT
+read -r -p 'Datadog site [datadoghq.com]: ' site
+read -r -s -p 'API key (hidden): ' api_key
+echo
+read -r -s -p 'Application key (hidden): ' app_key
+echo
+
+# Bits wants the API hostname, so accept a web address or bare site as well.
+site="${site:-datadoghq.com}"
+site="${site#https://}"
+site="${site%%/*}"
+site="${site#app.}"
+site="api.${site#api.}"
+
+if [[ -z "${api_key}" || -z "${app_key}" ]]; then
+    echo "Both keys are needed. Nothing was saved." >&2
+    exit 1
+fi
+
+umask 077
+mkdir -p "${file%/*}"
+printf '%s\n' "${site}" "${api_key}" "${app_key}" >"${file}"
+echo "Saved. Run bits-keys to change them, or bits-keys remove to delete them."

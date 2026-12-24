@@ -40,7 +40,7 @@ if [[ -z "${resolved}" || ! -d "${resolved}" ]]; then
 fi
 # Bits file tools cover the working directory, so keep its credentials outside it.
 case "${resolved}" in
-    / | /data | /data/.bits-cli | /data/.bits-cli/*)
+    / | /data | /data/.bits-cli | /data/.bits-cli/* | /data/.bits-ai | /data/.bits-ai/*)
         bashio::log.warning "working_dir '${working_dir}' would expose Bits state; using ${workspace}"
         resolved="${workspace}"
         ;;

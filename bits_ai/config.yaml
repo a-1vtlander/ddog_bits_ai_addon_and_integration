@@ -1,6 +1,6 @@
 name: Bits AI
 slug: bits_ai
-version: "1.0.0"
+version: "1.1.0"
 stage: experimental
 url: https://github.com/a-1vtlander/ddog_bits_ai_addon_and_integration/tree/main/bits_ai
 description: Run Datadog Bits CLI in Home Assistant via Ingress

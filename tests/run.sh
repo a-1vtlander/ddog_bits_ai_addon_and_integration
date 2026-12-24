@@ -16,6 +16,7 @@ docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:stable -x -P SCRIPTDIR \
     tests/run.sh tests/probe.sh tests/stub_bits.sh \
     "$lib"/confine-ro "$lib"/confine-rw "$lib"/confine-none \
     "$lib"/session.sh "$lib"/bits-function.sh "$lib"/bashrc \
+    bits_ai/rootfs/usr/local/bin/bits-keys \
     bits_ai/rootfs/etc/s6-overlay/s6-rc.d/*/run
 
 echo "shellcheck passed"

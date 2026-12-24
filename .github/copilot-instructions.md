@@ -98,6 +98,9 @@ and list it in the phase report.
 - `seed_agents_md` (bool, default true)
 - `log_level` (list: trace|debug|info|notice|warning|error|fatal, default info)
 - No Datadog API keys or tokens in options. Sign-in happens interactively in the panel.
+  The user may type an API key and application key into the panel; they are stored only
+  under /data (mode 0600) for Bits' `--auth api-key` mode, because browser sign-in
+  redirects to 127.0.0.1 and cannot reach the device.
 
 ## Repo layout (monorepo)
 ```

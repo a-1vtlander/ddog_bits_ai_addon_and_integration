@@ -20,13 +20,13 @@ Read in the v0.0.18 source, not yet tried:
 
 - The image builds, the AppArmor profile loads and the add-on starts. No AppArmor
   denials were logged during a signed-out session.
-- Bits' own sign-in screen cannot copy its link in the web terminal (also
-  reproduced locally). The add-on now runs `bits login` instead.
+- Bits' own browser sign-in cannot return to the device (it redirects to
+  `127.0.0.1`). Since 1.1.0 the add-on uses API and application keys instead.
 
 ## Environment
 - Device:
 - HA version:
-- Add-on version: 0.2.2
+- Add-on version: 1.1.0
 - Build start/end timestamps:
 
 ## Results template
@@ -81,8 +81,9 @@ Read in the v0.0.18 source, not yet tried:
 ## UNVERIFIED findings from this phase
 - # UNVERIFIED: AppArmor enforcement and startup under the profile — test: start the add-on, then in each `config_access` mode try `cat /homeassistant/secrets.yaml` and `touch /homeassistant/x`; check the host log for `apparmor="DENIED"`.
 - # UNVERIFIED: web terminal behind real Ingress — test: open the panel, confirm typing, resize and reconnect.
-- # UNVERIFIED: sign-in by pasting the callback address — test: complete sign-in from another computer; note whether the printed link is clickable and copies cleanly.
-- # UNVERIFIED: sign-in persistence — test: restart the add-on and confirm no new sign-in is needed.
+- # UNVERIFIED: API-key sign-in on the device — test: enter the keys in the panel and ask Bits a question.
+- # UNVERIFIED: saved keys persist — test: restart the add-on and confirm the panel does not ask again.
+- # UNVERIFIED: which application key scopes Bits needs — test: restrict the key and use chat and Datadog tools.
 - # UNVERIFIED: ownership of real config files — test: with `config_access=ro`, confirm `touch /homeassistant/x` fails and Bits can read `configuration.yaml`.
 - # UNVERIFIED: files created in `rw` mode are owned by uid 65532 until the next add-on start — test: create one and confirm Home Assistant can read and edit it.
 - # UNVERIFIED: build time and memory on HA Green — test: record the install duration and host memory while building.

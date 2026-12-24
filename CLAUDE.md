@@ -33,6 +33,10 @@ measured truth for this device (help output, sign-in flow, credential location).
 If TESTING.md results are empty, the first job is to help me fill them in, not to write more code.
 
 ## Decision rules for the unknowns
+- Sign-in (decided): use Bits' `--auth api-key` mode. The user types the keys into the
+  panel once; they live under /data with 0600, never in options, HA storage or the
+  integration. Switch back to browser or code sign-in if Bits gains one that works
+  from another machine.
 - Sign-in callback:
   - If the CLI accepts a pasted code or redirect URL, or supports device code: document it,
     done.

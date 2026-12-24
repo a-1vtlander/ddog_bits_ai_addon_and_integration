@@ -364,14 +364,33 @@ class PersistenceTest(unittest.TestCase):
                 pass
 
 
-class SignInTest(AddonTestCase):
-    def test_signed_out_session_logs_in_at_the_chosen_site_then_starts_bits(self):
+class ApiKeyTest(AddonTestCase):
+    def test_keys_are_asked_once_stored_privately_and_removable(self):
+        api_key, app_key = "fake-api-key-1a2b", "fake-app-key-3c4d"
         self.volumes.shell("touch /data/stub_signed_out")
-        output = self.addon.terminal(
-            ["Datadog site [", "us5.datadoghq.com"], ["Bits exited", None]
+        first = self.addon.terminal(
+            ["Datadog site [", "https://app.us5.datadoghq.com/account"],
+            ["API key (hidden): ", api_key],
+            ["Application key (hidden): ", app_key],
+            ["Bits exited", "env | grep -c '^DD_'; echo DO''NE"],
+            ["DONE\n", None],
         )
-        login = output.index("STUB-BITS args=[login --site us5.datadoghq.com]")
-        self.assertIn("STUB-BITS args=[]", output[login:])
+        self.assertIn("args=[--auth api-key --site api.us5.datadoghq.com]", first)
+        self.assertIn("hidden from commands: DD_API_KEY,DD_APP_KEY", first)
+        self.assertNotIn(api_key, first)
+        self.assertNotIn(app_key, first)
+        self.assertIn("\n0\n", first)  # the shell itself never holds the keys
+        self.assertEqual(
+            self.volumes.shell("stat -c '%U %a' /data/.bits-ai/api-keys"), "bits 600\n"
+        )
+        self.assertNotIn(api_key, self.addon.logs())
+
+        second = self.addon.shell(
+            'bits-keys remove; test -e "$HOME/.bits-ai/api-keys" || echo GO\'\'NE'
+        )
+        self.assertNotIn("Datadog site [", second)
+        self.assertIn("args=[--auth api-key", second)
+        self.assertIn("GONE\n", second)
 
 
 class RealBitsTest(unittest.TestCase):
@@ -381,26 +400,24 @@ class RealBitsTest(unittest.TestCase):
         self.volumes = Volumes()
         self.addCleanup(self.volumes.remove)
 
-    def test_prints_the_sign_in_link_and_accepts_a_pasted_address(self):
+    def test_starts_with_saved_keys_without_browser_sign_in(self):
+        self.volumes.shell(
+            "mkdir /data/.bits-ai && printf '%s\\n' api.datadoghq.com x y > /data/.bits-ai/api-keys"
+        )
         with Addon(self.volumes, stub=False) as addon:
-            output = addon.terminal(
-                ["Datadog site [", ""],
-                ["then press Enter:", "http://127.0.0.1:1/oauth/callback?code=x&state=y"],
-                ["paste the full browser address", None],
-            )
-        self.assertIn("https://app.datadoghq.com/oauth2/v1/authorize?", output)
-        state = self.volumes.shell("stat -c '%U %a' /data/.bits-cli /data/.bits-cli/*")
-        self.assertTrue(state.startswith("bits 700\n"), state)
-        self.assertNotIn("root", state)
+            output = addon.terminal(["API key auth", None])
+        self.assertNotIn("Choose your Datadog site", output)
 
-    def test_accepts_the_no_local_access_flag(self):
+    def test_full_screen_accepts_the_no_local_access_flag_and_keeps_state_in_data(self):
         with Addon(self.volumes, stub=False, config_access="none") as addon:
             addon.terminal(
-                ["Datadog site [", ""],
-                ["then press Enter:", "\x03"],
+                ["Datadog site [", "\x03"],
                 ["Bits exited", "bits"],
                 ["Choose your Datadog site", None],
             )
+        state = self.volumes.shell("stat -c '%U %a' /data/.bits-cli /data/.bits-cli/*")
+        self.assertTrue(state.startswith("bits 700\n"), state)
+        self.assertNotIn("root", state)
 
     def test_reports_the_pinned_version(self):
         dockerfile = (ROOT / "bits_ai/Dockerfile").read_text()

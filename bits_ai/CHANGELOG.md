@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+### Changed
+- Bits signs in with a Datadog API key and application key, asked for once in the
+  panel. No browser redirect. Replaces the `bits login` step added in 1.0.0.
+
+### Added
+- `bits-keys` to change the saved keys, `bits-keys remove` to delete them.
+
+### Fixed
+- A version bump no longer repeats the package install and downloads on rebuild.
+
 ## 1.0.0
 ### Fixed
 - Signing in works from the web terminal. When signed out, the terminal runs

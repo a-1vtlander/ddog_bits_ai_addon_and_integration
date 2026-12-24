@@ -25,16 +25,12 @@ RUN set -eux; \
 FROM ghcr.io/home-assistant/base-debian:trixie-2026.11.1
 
 ARG BITS_VERSION
-ARG BUILD_VERSION=dev
 ARG TTYD_VERSION=1.7.7
 ARG TTYD_SHA256_ARM64=b38acadd89d1d396a0f5649aa52c539edbad07f4bc7348b27b4f4b7219dd4165
 ARG TTYD_SHA256_AMD64=8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55
 ARG HA_CLI_VERSION=6.2.0
 ARG HA_CLI_SHA256_ARM64=3ab09aeb4d11b359759ce298133de509eeba7e8a02193256652c3e1d6934480f
 ARG HA_CLI_SHA256_AMD64=ab21ef90a4f3b1f3425a81f10555b87cb94aa6ddc00651924af02f82dd0898a6
-
-ENV BITS_AI_ADDON_VERSION="${BUILD_VERSION}" \
-    BITS_AI_BITS_VERSION="${BITS_VERSION#v}"
 
 # The terminal session runs as the unprivileged "bits" user.
 RUN set -eux; \
@@ -65,6 +61,13 @@ COPY --from=build /out/bits /usr/local/bin/bits
 COPY rootfs /
 
 RUN chmod 0755 /usr/local/bin/bits \
+    /usr/local/bin/bits-keys \
     /usr/local/lib/bits_ai/confine-* \
     /usr/local/lib/bits_ai/session.sh \
     /etc/s6-overlay/s6-rc.d/*/run
+
+# Declared last: the version changes every release and would otherwise discard the
+# cached layers above, making each update repeat the slow steps.
+ARG BUILD_VERSION=dev
+ENV BITS_AI_ADDON_VERSION="${BUILD_VERSION}" \
+    BITS_AI_BITS_VERSION="${BITS_VERSION#v}"

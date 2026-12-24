@@ -25,24 +25,28 @@ The device builds the image itself, including Bits CLI from source.
 
 ## Sign in
 
-1. Open the sidebar panel on a computer (administrators only). When nobody is
-   signed in, the terminal asks for your Datadog site.
-2. It prints a long sign-in link. Triple-click it to select all of it, copy it and
-   open it in your browser. Do not click it.
-3. Sign in. Your browser then shows a `127.0.0.1` page that fails to load, because
-   Bits is on the Home Assistant device, not your computer. That is expected.
-4. Copy the full address from the browser's address bar, paste it into the
-   terminal and press Enter. Bits starts.
+Bits signs in with a Datadog **API key** and **application key**. There is no
+browser step: Datadog's browser sign-in returns to `127.0.0.1`, which cannot
+reach the Home Assistant device.
 
-Each link works once and expires after 5 minutes. Leaving the panel ends the
-terminal session and its link. To get a new one, run `bits login --site <your site>`.
+1. In Datadog, create an API key (Organization Settings → API Keys) and an
+   application key (Personal Settings → Application Keys). Use a new pair, so
+   you can revoke it without affecting anything else.
+2. Open the sidebar panel (administrators only).
+3. Enter your Datadog site, then paste each key. The keys stay hidden as you type.
+   Bits starts.
 
-Use `bits login` if Bits asks you to sign in again. Its own sign-in screen only
-offers "copy link", which this web terminal cannot do.
+To change the keys, run `bits-keys`. To delete them, run `bits-keys remove` and
+revoke them in Datadog.
 
-Your sign-in needs the Bits Chat Access permission. Bits stores it in
-`/data/.bits-cli/` in a file only its user can read. It is **not encrypted**, and
-it is **included in Home Assistant backups**, so protect your backups.
+The keys are stored in `/data/.bits-ai/api-keys`:
+
+- Only the Bits user and `root` can read the file. It is **not encrypted** and is
+  **included in Home Assistant backups**.
+- Commands Bits runs do not inherit the keys, but a command you approve can still
+  read the file, because it runs as the same user. Read commands before approving.
+- An application key has all your permissions unless you give it scopes. Which
+  scopes Bits needs is not yet known.
 
 ## Using the terminal
 
@@ -79,7 +83,7 @@ The configuration folder is mounted writable so that `rw` can work; `ro` and
 such block. Files Bits created in `rw` are handed to `root` at the next start,
 so `ro` protects them again.
 
-AppArmor rules have **not been tested on a device yet**. Without AppArmor:
+AppArmor **enforcement has not been checked on a device yet**. Without AppArmor:
 
 - `secrets.yaml` can be read in `ro`.
 - `none` still stops Bits itself, but a command you type in the shell can read the folder.
