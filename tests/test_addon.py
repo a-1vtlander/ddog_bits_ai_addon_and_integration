@@ -364,25 +364,43 @@ class PersistenceTest(unittest.TestCase):
                 pass
 
 
+class SignInTest(AddonTestCase):
+    def test_signed_out_session_logs_in_at_the_chosen_site_then_starts_bits(self):
+        self.volumes.shell("touch /data/stub_signed_out")
+        output = self.addon.terminal(
+            ["Datadog site [", "us5.datadoghq.com"], ["Bits exited", None]
+        )
+        login = output.index("STUB-BITS args=[login --site us5.datadoghq.com]")
+        self.assertIn("STUB-BITS args=[]", output[login:])
+
+
 class RealBitsTest(unittest.TestCase):
-    """The real binary, not the stub. Watches the first screen and types nothing."""
+    """The real binary, not the stub. Nothing signs in to Datadog."""
 
     def setUp(self):
         self.volumes = Volumes()
         self.addCleanup(self.volumes.remove)
 
-    def first_screen(self, **options):
-        with Addon(self.volumes, stub=False, **options) as addon:
-            return addon.terminal(["Choose your Datadog site", None])
-
-    def test_starts_on_read_only_config_and_keeps_state_in_data(self):
-        self.first_screen()
+    def test_prints_the_sign_in_link_and_accepts_a_pasted_address(self):
+        with Addon(self.volumes, stub=False) as addon:
+            output = addon.terminal(
+                ["Datadog site [", ""],
+                ["then press Enter:", "http://127.0.0.1:1/oauth/callback?code=x&state=y"],
+                ["paste the full browser address", None],
+            )
+        self.assertIn("https://app.datadoghq.com/oauth2/v1/authorize?", output)
         state = self.volumes.shell("stat -c '%U %a' /data/.bits-cli /data/.bits-cli/*")
         self.assertTrue(state.startswith("bits 700\n"), state)
         self.assertNotIn("root", state)
 
     def test_accepts_the_no_local_access_flag(self):
-        self.first_screen(config_access="none")
+        with Addon(self.volumes, stub=False, config_access="none") as addon:
+            addon.terminal(
+                ["Datadog site [", ""],
+                ["then press Enter:", "\x03"],
+                ["Bits exited", "bits"],
+                ["Choose your Datadog site", None],
+            )
 
     def test_reports_the_pinned_version(self):
         dockerfile = (ROOT / "bits_ai/Dockerfile").read_text()

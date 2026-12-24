@@ -16,6 +16,13 @@ Read in the v0.0.18 source, not yet tried:
 - Sign-in accepts the pasted `127.0.0.1` callback address.
 - Without a Secret Service keyring, the session goes to a `0600` file.
 
+## Measured on HA Green (add-on 0.2.1)
+
+- The image builds, the AppArmor profile loads and the add-on starts. No AppArmor
+  denials were logged during a signed-out session.
+- Bits' own sign-in screen cannot copy its link in the web terminal (also
+  reproduced locally). The add-on now runs `bits login` instead.
+
 ## Environment
 - Device:
 - HA version:

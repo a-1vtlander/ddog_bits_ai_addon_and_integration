@@ -25,12 +25,20 @@ The device builds the image itself, including Bits CLI from source.
 
 ## Sign in
 
-1. Open **Bits** in the sidebar (administrators only).
-2. Choose your Datadog site.
-3. Open the link Bits prints and sign in.
-4. Datadog sends your browser to a `127.0.0.1` address. That page fails to load,
-   because Bits is on the Home Assistant device, not your computer. Copy the full
-   address from the browser's address bar and paste it into the terminal.
+1. Open the sidebar panel on a computer (administrators only). When nobody is
+   signed in, the terminal asks for your Datadog site.
+2. It prints a long sign-in link. Triple-click it to select all of it, copy it and
+   open it in your browser. Do not click it.
+3. Sign in. Your browser then shows a `127.0.0.1` page that fails to load, because
+   Bits is on the Home Assistant device, not your computer. That is expected.
+4. Copy the full address from the browser's address bar, paste it into the
+   terminal and press Enter. Bits starts.
+
+Each link works once and expires after 5 minutes. Leaving the panel ends the
+terminal session and its link. To get a new one, run `bits login --site <your site>`.
+
+Use `bits login` if Bits asks you to sign in again. Its own sign-in screen only
+offers "copy link", which this web terminal cannot do.
 
 Your sign-in needs the Bits Chat Access permission. Bits stores it in
 `/data/.bits-cli/` in a file only its user can read. It is **not encrypted**, and

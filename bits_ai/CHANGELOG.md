@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+### Fixed
+- Signing in works from the web terminal. When signed out, the terminal runs
+  `bits login`, which shows the link as text; Bits' own screen could not copy it.
+
 ## 0.2.2
 - The image build reports each step, command, memory, disk and compile progress.
 - The add-on log shows versions, options and each service starting.
