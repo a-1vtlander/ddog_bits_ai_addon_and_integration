@@ -1,6 +1,7 @@
 name: Bits AI
 slug: bits_ai
-version: 0.1.0
+version: "0.2.1"
+stage: experimental
 url: https://github.com/a-1vtlander/ddog_bits_ai_addon_and_integration/tree/main/bits_ai
 description: Run Datadog Bits CLI in Home Assistant via Ingress
 arch:
@@ -21,7 +22,10 @@ docker_api: false
 full_access: false
 privileged: []
 map:
-  - homeassistant_config:rw
+  # Mounted writable so the config_access option can offer rw. Read-only and
+  # no-access are enforced by the unprivileged session user and apparmor.txt.
+  - type: homeassistant_config
+    read_only: false
 discovery:
   - bits_ai
 options:

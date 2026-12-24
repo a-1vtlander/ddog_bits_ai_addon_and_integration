@@ -1,0 +1,89 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# Root setup: validate options, prepare /data, and lock down the Supervisor token
+# before the unprivileged terminal starts.
+set -euo pipefail
+
+readonly workspace=/data/workspace
+readonly settings=/run/bits_ai/settings
+
+bashio::log.level "$(bashio::config 'log_level')"
+
+config_access="$(bashio::config 'config_access')"
+working_dir="$(bashio::config 'working_dir')"
+seed_agents_md="$(bashio::config 'seed_agents_md')"
+host_tools="$(bashio::config 'host_tools')"
+ha_api="$(bashio::config 'ha_api')"
+
+case "${config_access}" in
+    none | ro | rw) ;;
+    *) bashio::exit.nok "Invalid config_access '${config_access}'" ;;
+esac
+
+mkdir -p /data
+if [[ ! -e "${workspace}" && ! -L "${workspace}" ]]; then
+    mkdir "${workspace}"
+fi
+# chown -R does not follow symlinks, so the session cannot redirect it.
+chown -R bits:bits /data
+chmod 0700 /data
+
+# Files Bits created in rw mode belong to it; give them to root so ro holds again.
+if [[ -d /homeassistant ]]; then
+    find /homeassistant -xdev -user bits -exec chown -h root:root {} +
+fi
+
+resolved="$(realpath -e -- "${working_dir}" 2>/dev/null || true)"
+if [[ -z "${resolved}" || ! -d "${resolved}" ]]; then
+    bashio::log.warning "working_dir '${working_dir}' is missing; using ${workspace}"
+    resolved="${workspace}"
+fi
+# Bits file tools cover the working directory, so keep its credentials outside it.
+case "${resolved}" in
+    / | /data | /data/.bits-cli | /data/.bits-cli/*)
+        bashio::log.warning "working_dir '${working_dir}' would expose Bits state; using ${workspace}"
+        resolved="${workspace}"
+        ;;
+esac
+if [[ "${config_access}" == "none" ]]; then
+    case "${resolved}" in
+        /homeassistant | /homeassistant/*) resolved="${workspace}" ;;
+    esac
+fi
+
+if [[ "${seed_agents_md}" == "true" && "${config_access}" != "none" && -d /homeassistant &&
+    ! -e /homeassistant/AGENTS.md && ! -L /homeassistant/AGENTS.md ]]; then
+    if install -m 0644 /usr/share/bits_ai/AGENTS.md.template /homeassistant/AGENTS.md; then
+        bashio::log.info "Created /homeassistant/AGENTS.md"
+    else
+        bashio::log.warning "Could not create /homeassistant/AGENTS.md"
+    fi
+fi
+
+if [[ "${config_access}" == "rw" ]]; then
+    bashio::log.warning "config_access=rw: approved actions in Bits can change your configuration"
+fi
+if [[ "${host_tools}" == "true" ]]; then
+    bashio::log.warning "host_tools: this build has hassio_api off, so most ha commands are refused"
+fi
+if [[ "${ha_api}" == "true" ]]; then
+    bashio::log.warning "ha_api: this build has homeassistant_api off, so Core API calls are refused"
+fi
+
+mkdir -p "${settings%/*}"
+chmod 0700 "${settings%/*}"
+(
+    umask 077
+    {
+        printf 'config_access=%q\n' "${config_access}"
+        printf 'working_dir=%q\n' "${resolved}"
+        printf 'host_tools=%q\n' "${host_tools}"
+        if [[ "${host_tools}" == "true" || "${ha_api}" == "true" ]]; then
+            printf 'token=%q\n' "${SUPERVISOR_TOKEN:-}"
+        fi
+    } >"${settings}"
+)
+
+# s6 stores the container environment world-readable; drop the tokens from it.
+rm -f /run/s6/container_environment/SUPERVISOR_TOKEN \
+    /run/s6/container_environment/HASSIO_TOKEN

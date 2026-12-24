@@ -1,33 +1,111 @@
 #include <tunables/global>
 
-profile hassio-addon-bits_ai flags=(attach_disconnected,mediate_deleted) {
+# The top-level profile covers s6, setup and the fixed services (Home Assistant's
+# documented template). The terminal, where Bits and your commands run, switches
+# to a stricter session_* sub-profile chosen by config_access.
+profile bits_ai flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
 
-  network inet stream,
-  network inet6 stream,
+  file,
+  signal,
+  unix,
+  network inet,
+  network inet6,
+  network netlink raw,
 
   capability chown,
   capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
   capability net_bind_service,
   capability setgid,
+  capability setpcap,
   capability setuid,
 
-  /bin/** ix,
-  /usr/bin/** ix,
-  /usr/local/bin/bits ix,
-  /usr/local/bin/bits-launch.sh ix,
-  /usr/local/bin/bits-status.sh ix,
-  /usr/sbin/nginx ix,
-  /usr/bin/ttyd ix,
+  /usr/local/lib/bits_ai/confine-ro cx -> session_ro,
+  /usr/local/lib/bits_ai/confine-rw cx -> session_rw,
+  /usr/local/lib/bits_ai/confine-none cx -> session_none,
 
-  /data/** rwk,
-  /homeassistant/** rw,
+  profile session_ro flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
 
-  /etc/** r,
-  /run/** rw,
-  /tmp/** rw,
-  /var/** rw,
-  /proc/** r,
-  /sys/** r,
+    signal,
+    unix,
+    network inet,
+    network inet6,
+    network netlink raw,
 
+    / r,
+    /usr/** mrix,
+    /etc/** r,
+    /proc/** r,
+    /sys/** r,
+    /run/ r,
+    /var/ r,
+    /var/tmp/** rwkl,
+    /tmp/{,**} rwkl,
+    /data/{,**} rwkl,
+    /dev/ptmx rw,
+    /dev/pts/{,**} rw,
+    /dev/tty rw,
+
+    /homeassistant/{,**} r,
+    deny /homeassistant/{,**/}secrets.yaml rwklx,
+    deny /homeassistant/.storage/{,**} rwklx,
+  }
+
+  profile session_rw flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    signal,
+    unix,
+    network inet,
+    network inet6,
+    network netlink raw,
+    capability dac_override,
+
+    / r,
+    /usr/** mrix,
+    /etc/** r,
+    /proc/** r,
+    /sys/** r,
+    /run/ r,
+    /var/ r,
+    /var/tmp/** rwkl,
+    /tmp/{,**} rwkl,
+    /data/{,**} rwkl,
+    /dev/ptmx rw,
+    /dev/pts/{,**} rw,
+    /dev/tty rw,
+
+    /homeassistant/{,**} rwkl,
+  }
+
+  profile session_none flags=(attach_disconnected,mediate_deleted) {
+    #include <abstractions/base>
+
+    signal,
+    unix,
+    network inet,
+    network inet6,
+    network netlink raw,
+
+    / r,
+    /usr/** mrix,
+    /etc/** r,
+    /proc/** r,
+    /sys/** r,
+    /run/ r,
+    /var/ r,
+    /var/tmp/** rwkl,
+    /tmp/{,**} rwkl,
+    /data/{,**} rwkl,
+    /dev/ptmx rw,
+    /dev/pts/{,**} rw,
+    /dev/tty rw,
+
+    deny /homeassistant/{,**} rwklx,
+  }
 }

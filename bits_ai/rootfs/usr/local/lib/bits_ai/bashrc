@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+PS1='bits-ai:\w\$ '
+# shellcheck source=bits-function.sh
+source /usr/local/lib/bits_ai/bits-function.sh

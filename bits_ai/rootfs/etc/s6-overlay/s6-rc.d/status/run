@@ -1,3 +1,14 @@
-#!/usr/bin/with-contenv bash
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# Non-sensitive status for the integration, on the internal network only.
 set -euo pipefail
-exec /usr/local/bin/bits-status.sh
+
+mkdir -p /run/bits_ai_status
+jq -n \
+    --arg version "${BITS_AI_ADDON_VERSION}" \
+    --arg bits_version "${BITS_AI_BITS_VERSION}" \
+    '{addon: "bits_ai", status: "running", version: $version, bits_version: $bits_version}' \
+    >/run/bits_ai_status/status.json
+
+exec setpriv --reuid=nobody --regid=nogroup --clear-groups --inh-caps=-all --no-new-privs \
+    env -i busybox httpd -f -p 8098 -h /run/bits_ai_status

@@ -1,76 +1,129 @@
-# Bits AI add-on
+# Bits AI
+
+Chat with Datadog's Bits CLI from the Home Assistant sidebar. Home Assistant now
+calls add-ons "apps"; this guide uses "add-on" for the same thing.
+
+**Status: experimental.** It passes local container tests but has not yet run on
+Home Assistant. See [TESTING.md](TESTING.md).
 
 ## Install
 
-### Option A: local add-on folder on HAOS
-1. Copy `bits_ai/` into `/addons/local/bits_ai/` on your Home Assistant host.
-2. Restart Home Assistant Supervisor (or reboot HAOS).
-3. Go to **Settings → Add-ons → Add-on Store → Local add-ons**.
-4. Open **Bits AI**, click **Install**, then **Start**.
+### Local add-on folder on HAOS
 
-### Option B: add-on repository
-1. In Home Assistant, open **Settings → Add-ons → Add-on Store**.
-2. Add repository URL: `https://github.com/a-1vtlander/ddog_bits_ai_addon_and_integration`.
-3. Install and start **Bits AI**.
+1. Copy `bits_ai/` to `/addons/bits_ai/` on the Home Assistant host (the `addons`
+   share of the Samba add-on).
+2. In **Settings → Apps → App store**, open the menu and choose **Check for updates**.
+3. Under **Local apps**, install **Bits AI** and start it.
 
-## First sign-in walkthrough
-1. Open the **Bits** sidebar panel.
-2. In the terminal, run `bits` (or wait for the launcher to run it).
-3. On first run, choose your Datadog site and complete browser OAuth.
-4. Return to the panel after the browser flow finishes.
+### Add-on repository
+
+1. In the app store menu, choose **Repositories** and add
+   `https://github.com/a-1vtlander/ddog_bits_ai_addon_and_integration`.
+2. Install and start **Bits AI**.
+
+The device builds the image itself, including Bits CLI from source.
+
+## Sign in
+
+1. Open **Bits** in the sidebar (administrators only).
+2. Choose your Datadog site.
+3. Open the link Bits prints and sign in.
+4. Datadog sends your browser to a `127.0.0.1` address. That page fails to load,
+   because Bits is on the Home Assistant device, not your computer. Copy the full
+   address from the browser's address bar and paste it into the terminal.
+
+Your sign-in needs the Bits Chat Access permission. Bits stores it in
+`/data/.bits-cli/` in a file only its user can read. It is **not encrypted**, and
+it is **included in Home Assistant backups**, so protect your backups.
+
+## Using the terminal
+
+- Bits starts automatically. When you exit it, you get a shell; type `bits` to return.
+- Each browser tab is a separate session. Closing the tab ends it.
+- Resume a conversation with `bits --conversation <ID>` or `/resume`.
+- Bits asks before it reads or edits a file or runs a command. The add-on never
+  turns this off.
 
 ## Options
-- `working_dir` (default `/homeassistant`): directory where `bits` starts.
-- `config_access` (`none|ro|rw`, default `ro`):
-  - `ro`: default mode; `AGENTS.md` seed runs first, then the add-on remounts `/homeassistant` read-only.
-  - `rw`: best-effort remount of `/homeassistant` read-write.
-  - `none`: best-effort remount to read-only and fallback to `/data` when `working_dir` is `/homeassistant`.
-- `host_tools` (default `false`): keeps Supervisor token available to terminal processes for host tooling.
-- `ha_api` (default `false`): allows direct Supervisor core proxy access by preserving Supervisor token.
-- `seed_agents_md` (default `true`): writes `/homeassistant/AGENTS.md` from template if missing.
-- `log_level` (default `info`): add-on runtime log verbosity.
 
-## Security impact
-- Default mode uses Ingress-only access, read-only `/homeassistant`, and no host/network/docker privileges.
-- Enabling `host_tools` or `ha_api` increases blast radius if a command is approved in Bits.
-- `config_access=rw` can allow write operations to HA configuration (if remount succeeds).
+| Option | Default | What it does |
+| --- | --- | --- |
+| `working_dir` | `/homeassistant` | Folder Bits starts in; its file tools are limited to it. A missing folder, `/` or `/data` is replaced by `/data/workspace`. |
+| `config_access` | `ro` | `none`, `ro` or `rw` access to your configuration. See below. |
+| `host_tools` | `false` | Puts the `ha` CLI and the Supervisor token in the terminal. Limited, see below. |
+| `ha_api` | `false` | Puts the Supervisor token in the terminal. Limited, see below. |
+| `seed_agents_md` | `true` | Creates `/homeassistant/AGENTS.md` if missing. Skipped when `config_access` is `none`. |
+| `log_level` | `info` | Verbosity of the add-on's own log messages. |
 
-## Build footprint expectations (HA Green, aarch64)
-- Phase 0 expectation for first local build: ~8-20 minutes depending on network/cache.
-- Expected peak memory during Go compilation: typically under 1.5 GB with `-p=2` and `GOMAXPROCS=2`.
+Restart the add-on after changing options.
 
-## Step 1 feasibility findings (Bits CLI)
-- Language/toolchain and build:
-  - `go.mod` declares `go 1.27.5`.
-  - `CONTRIBUTING.md` states `Go 1.27.5 or later`.
-  - `scripts/build.sh` builds `bin/bits` with `CGO_ENABLED=0 GOOS=<...> GOARCH=<...> go build ... -o .../bin/bits`.
-- Interactive behavior and flags:
-  - README documents `bits --conversation YOUR_CONVERSATION_ID`.
-  - README documents `/resume`, `/fork`, `/rename`, `/web`, and `bits --help`.
-  - README also documents non-interactive mode via `bits run --prompt ... --delivery adeep` (JSONL output), so terminal scraping is not required for later machine-readable workflows.
-- Sign-in behavior:
-  - README: \"On first launch, choose your Datadog site and sign in through your browser.\"
-- Credential persistence behavior:
-  - README says browser sign-in needs no API keys.
-  - `internal/auth/store.go` says sessions are stored in native OS credential manager and on Linux fallback to a mode-0600 JSON file when no Secret Service keyring is available.
-  - `internal/auth/keyring_probe_linux.go` confirms Linux keyring detection uses D-Bus Secret Service (`org.freedesktop.secrets`).
-- Runtime dependencies:
-  - CA certificates required for Datadog HTTPS endpoints.
-  - D-Bus/Secret Service is only needed for native keyring mode; file fallback is implemented for Linux without keyring.
-  - `git` is not documented as required to launch Bits itself, but is included in this add-on to support user-approved shell workflows in project directories.
-- Recommendation:
-  - Use both local on-device build (Supervisor build) and CI image build. Local build validates HA Green feasibility; CI improves repeatability and avoids repeated compile cost on eMMC devices.
+### Config access
 
-## UNVERIFIED
-- # UNVERIFIED: `/homeassistant` remount behavior inside HA add-on container — test: set `config_access=rw` and verify `touch /homeassistant/.bits_ai_rw_test` from panel.
-- # UNVERIFIED: Linux keyring availability with Secret Service in HAOS container — test: run first login, restart add-on, confirm whether state is loaded from OS keyring or fallback file under `/data`.
-- # UNVERIFIED: OAuth callback completion mechanics inside Ingress terminal — test: perform full login flow from external browser and confirm CLI returns to prompt without manual token copy.
-- # UNVERIFIED: terminal graphics/mouse behavior for Bits advanced UI under ttyd — test: validate color, resize, copy/paste, and `/web` on desktop and mobile HA clients.
+| Value | Your configuration | How it is enforced |
+| --- | --- | --- |
+| `none` | No access | Bits starts with `--disable-local-access`, which also stops it reading **any** local file or running commands. AppArmor blocks the folder. |
+| `ro` | Read | The terminal runs as an unprivileged user that cannot change your files. AppArmor also blocks writes. |
+| `rw` | Read and change | The terminal user gets the `DAC_OVERRIDE` capability, within the limits of AppArmor. |
 
-## Troubleshooting
-- If panel does not load, check add-on logs for nginx/ttyd startup errors.
-- If `bits` fails to authenticate, run `bits login` manually in panel and follow prompts.
-- If sign-in does not persist, inspect `/data/.bits-cli/` and `/data` file ownership (do not print secrets).
+The configuration folder is mounted writable so that `rw` can work; `ro` and
+`none` are enforced inside the add-on. With `ro`, AppArmor also blocks
+`secrets.yaml` and `.storage/`, which hold passwords and tokens. `rw` has no
+such block. Files Bits created in `rw` are handed to `root` at the next start,
+so `ro` protects them again.
+
+AppArmor rules have **not been tested on a device yet**. Without AppArmor:
+
+- `secrets.yaml` can be read in `ro`.
+- `none` still stops Bits itself, but a command you type in the shell can read the folder.
+
+### Sending data to Datadog
+
+Whatever Bits reads is sent to Datadog as part of the conversation. Check before
+you approve a read.
+
+### Host tools and Home Assistant API
+
+These two options **do very little in this version**. The add-on does not request
+Supervisor API access (`hassio_api`) or Core API access (`homeassistant_api`), so
+Home Assistant refuses most `ha` commands, including reading logs, and all Core
+API calls. Granting that access is a separate decision:
+
+- Reading logs needs the `manager` role, which can also control apps, the host and
+  the OS, and lowers the security rating by 1.
+- Core API access acts as a Home Assistant administrator.
+
+When both options are off, the Supervisor token is removed before the terminal starts.
+
+## Security
+
+- Access is through Ingress only. nginx accepts only the Ingress proxy, and no
+  host ports are opened.
+- No host network, Docker socket, full access or added privileges.
+- The terminal runs as an unprivileged user with `no-new-privileges`.
+- A status file (add-on state and versions, nothing sensitive) is served on port
+  8098 of the internal add-on network for the future integration.
+
+## Building
+
+Versions and checksums are pinned at the top of the [Dockerfile](Dockerfile). To
+change `BITS_VERSION`, update `BITS_COMMIT` too.
+
+The build is limited to two parallel jobs. On an Apple Silicon Mac, compiling Bits
+took 17 seconds and peaked near 1 GB of memory, and the image is about 380 MB.
+Time and memory on the HA Green are **not yet measured**; expect it to be much slower.
+
+## Tests
+
+From the repository root, with Docker running:
+
+```sh
+./tests/run.sh
+```
+
+This checks the shell scripts, compiles the AppArmor profile, builds the image and
+runs it next to a fake Supervisor. It needs no Home Assistant or Datadog account.
+It does not test AppArmor enforcement, real Ingress or signing in.
 
 ## AI Credits
-Bits usage consumes Datadog AI Credits.
+
+Using Bits consumes Datadog AI Credits.

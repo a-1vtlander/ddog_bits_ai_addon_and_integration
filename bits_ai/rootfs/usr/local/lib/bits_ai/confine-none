@@ -1,0 +1,3 @@
+#!/bin/sh
+# apparmor.txt switches to the matching sub-profile when this path is executed.
+exec setpriv --no-new-privs "$@"

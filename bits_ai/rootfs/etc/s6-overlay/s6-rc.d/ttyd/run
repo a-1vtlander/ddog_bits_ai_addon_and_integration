@@ -1,9 +1,40 @@
-#!/usr/bin/with-contenv bash
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# Start the web terminal as the unprivileged user, confined for the access mode.
 set -euo pipefail
 
-base_path="${INGRESS_PATH:-/}"
-if [[ "$base_path" != /* ]]; then
-  base_path="/$base_path"
+config_access=""
+working_dir=""
+host_tools=""
+token=""
+# shellcheck source=/dev/null
+source /run/bits_ai/settings
+
+unset SUPERVISOR_TOKEN HASSIO_TOKEN
+if [[ -n "${token}" ]]; then
+    export SUPERVISOR_TOKEN="${token}"
+fi
+unset token
+
+export HOME=/data USER=bits LOGNAME=bits SHELL=/bin/bash COLORTERM=truecolor
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+if [[ "${host_tools}" == "true" ]]; then
+    PATH="${PATH}:/usr/local/lib/bits_ai/host-tools"
+fi
+# Bits resolves its config directory from the account, so pin it explicitly.
+export BITS_CONFIG_DIR=/data/.bits-cli
+export BITS_NO_UPDATE_CHECK=1
+export BITS_AI_CONFIG_ACCESS="${config_access}"
+export BITS_AI_WORKDIR="${working_dir}"
+
+# rw needs to edit root-owned config files; other modes get no capabilities.
+caps=(--inh-caps=-all)
+if [[ "${config_access}" == "rw" ]]; then
+    caps=("--inh-caps=-all,+dac_override" --ambient-caps=+dac_override)
 fi
 
-exec ttyd -p 7681 -i 127.0.0.1 -W --base-path "$base_path" /usr/local/bin/bits-launch.sh
+cd /data
+exec setpriv --reuid=bits --regid=bits --clear-groups "${caps[@]}" \
+    "/usr/local/lib/bits_ai/confine-${config_access}" \
+    /usr/local/bin/ttyd -p 7681 -i 127.0.0.1 -W -t titleFixed=Bits \
+    /usr/local/lib/bits_ai/session.sh
