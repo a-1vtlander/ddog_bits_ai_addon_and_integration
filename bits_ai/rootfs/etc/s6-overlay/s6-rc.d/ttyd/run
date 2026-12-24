@@ -33,6 +33,7 @@ if [[ "${config_access}" == "rw" ]]; then
     caps=("--inh-caps=-all,+dac_override" --ambient-caps=+dac_override)
 fi
 
+bashio::log.info "Starting web terminal (config access: ${config_access})"
 cd /data
 exec setpriv --reuid=bits --regid=bits --clear-groups "${caps[@]}" \
     "/usr/local/lib/bits_ai/confine-${config_access}" \

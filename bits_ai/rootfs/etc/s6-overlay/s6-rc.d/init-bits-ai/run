@@ -51,6 +51,10 @@ if [[ "${config_access}" == "none" ]]; then
     esac
 fi
 
+bashio::log.info "Add-on ${BITS_AI_ADDON_VERSION}, Bits CLI ${BITS_AI_BITS_VERSION}, $(uname -m)"
+bashio::log.info "config_access=${config_access} working_dir=${resolved}"
+bashio::log.info "host_tools=${host_tools} ha_api=${ha_api} seed_agents_md=${seed_agents_md}"
+
 if [[ "${seed_agents_md}" == "true" && "${config_access}" != "none" && -d /homeassistant &&
     ! -e /homeassistant/AGENTS.md && ! -L /homeassistant/AGENTS.md ]]; then
     if install -m 0644 /usr/share/bits_ai/AGENTS.md.template /homeassistant/AGENTS.md; then
@@ -87,3 +91,4 @@ chmod 0700 "${settings%/*}"
 # s6 stores the container environment world-readable; drop the tokens from it.
 rm -f /run/s6/container_environment/SUPERVISOR_TOKEN \
     /run/s6/container_environment/HASSIO_TOKEN
+bashio::log.info "Setup finished"

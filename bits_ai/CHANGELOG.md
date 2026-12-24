@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+- The image build reports each step, command, memory, disk and compile progress.
+- The add-on log shows versions, options and each service starting.
+
 ## 0.2.0
 ### Fixed
 - The image now builds: ttyd comes from a pinned upstream release.

@@ -124,6 +124,21 @@ This checks the shell scripts, compiles the AppArmor profile, builds the image a
 runs it next to a fake Supervisor. It needs no Home Assistant or Datadog account.
 It does not test AppArmor enforcement, real Ingress or signing in.
 
+## Troubleshooting
+
+Run these in the Terminal & SSH add-on.
+
+| Problem | Command |
+| --- | --- |
+| Install or build failed | `ha supervisor logs -n 2000` |
+| Installed but will not start | The add-on's **Log** tab |
+| AppArmor blocking something | `ha host logs -n 1000 \| grep -i apparmor` |
+
+Build messages from this add-on start with `=== bits_ai`. Supervisor prints the
+build output only when a build fails. For more detail from Supervisor itself, run
+`ha supervisor options --logging debug`, then `ha supervisor reload`, and set it
+back to `info` afterwards.
+
 ## AI Credits
 
 Using Bits consumes Datadog AI Credits.

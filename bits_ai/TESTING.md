@@ -19,7 +19,7 @@ Read in the v0.0.18 source, not yet tried:
 ## Environment
 - Device:
 - HA version:
-- Add-on version: 0.2.0
+- Add-on version: 0.2.2
 - Build start/end timestamps:
 
 ## Results template
