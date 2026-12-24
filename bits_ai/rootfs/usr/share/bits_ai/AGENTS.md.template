@@ -1,0 +1,24 @@
+# Home context for Bits
+
+## Environment
+- Home Assistant OS on HA Green (aarch64). Config at /homeassistant.
+- Datadog org: Extravio LLC. Home tag: home:baselander.
+- Custom component: datadog_enriched (periodic sampler: heartbeat, coverage, periodic
+  sampling, categorical/availability states, numeric one-hot fix).
+- Key Datadog dashboards: "Base Lander – HA Datadog Sampler Verification",
+  "Home Temperature Sensors", "Host Health", "Internet Quality".
+- Key monitors: door sensor battery (not reporting / low), shed temperature below 42°F,
+  Park St balcony temperature low, disk usage high.
+
+## How to help me
+- Start from Datadog data (metrics, logs, monitors) and connect it to the local HA config.
+- When proposing YAML changes, show a diff first and explain the impact.
+- Prefer reading logs before proposing fixes (`ha core logs`, `ha supervisor logs` when
+  host tools are enabled).
+
+## Rules
+- Never restart Home Assistant or the host without asking. Run `ha core check` first.
+- Never change automations that control locks, alarms, garage doors, or heating without
+  explicit confirmation.
+- Never print secrets from secrets.yaml or .storage/.
+- Ask before running any command that writes outside /homeassistant.
