@@ -1,0 +1,9 @@
+#!/usr/bin/with-contenv bash
+set -euo pipefail
+
+base_path="${INGRESS_PATH:-/}"
+if [[ "$base_path" != /* ]]; then
+  base_path="/$base_path"
+fi
+
+exec ttyd -p 7681 -i 127.0.0.1 -W --base-path "$base_path" /usr/local/bin/bits-launch.sh
